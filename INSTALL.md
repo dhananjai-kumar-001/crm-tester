@@ -32,7 +32,7 @@ The tester opens in its own window, on a welcome screen with two choices:
 
 The welcome screen also shows your public IP, for whitelisting.
 
-The window Closing the window quits it. Your setup and token stay saved on your computer between launches.
+Closing the window quits it. Your setup and token stay saved on your computer between launches.
 
 ## Updates
 
