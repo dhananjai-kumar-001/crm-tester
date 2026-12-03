@@ -1,0 +1,117 @@
+# Builds the Mac and Windows apps and attaches them to a GitHub Release.
+# Publish a release named like v1.0.0 and this runs on its own (about 10 minutes).
+name: Build apps
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest        # Apple Silicon (M1/M2/M3/M4)
+            target: mac-apple-silicon
+          - os: macos-15-intel      # older Intel Macs
+            target: mac-intel
+          - os: windows-latest
+            target: windows
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tools
+        run: pip install -r requirements.txt pyinstaller pillow
+
+      - name: Stamp version and update address
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          VERSION="${TAG#v}"
+          [ -z "$VERSION" ] && VERSION="dev"
+          echo "$VERSION" > version.txt
+          echo "{\"update_url\": \"https://github.com/${{ github.repository }}/releases/latest/download/latest.json\"}" > app/config.json
+          cat version.txt app/config.json
+
+      - name: Build Mac app
+        if: runner.os == 'macOS'
+        run: |
+          pyinstaller --noconfirm --windowed \
+            --name "Live CRM Payload Tester" \
+            --icon assets/icon.png \
+            --osx-bundle-identifier ai.squadstack.crmpayloadtester \
+            --collect-submodules webview \
+            --add-data "app/Index.html:." \
+            --add-data "app/config.json:." \
+            --add-data "version.txt:." \
+            app/main.py
+          APP="dist/Live CRM Payload Tester.app"
+          plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$APP/Contents/Info.plist"
+          plutil -replace CFBundleShortVersionString -string "$(cat version.txt)" "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+          mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
+          hdiutil create -volname "Live CRM Payload Tester" -srcfolder dmg -ov -format UDZO \
+            "LiveCRMPayloadTester-${{ matrix.target }}.dmg"
+
+      - name: Build Windows app
+        if: runner.os == 'Windows'
+        run: |
+          pyinstaller --noconfirm --windowed --onefile \
+            --name LiveCRMPayloadTester \
+            --icon assets/icon.png \
+            --collect-submodules webview \
+            --add-data "app/Index.html;." \
+            --add-data "app/config.json;." \
+            --add-data "version.txt;." \
+            app/main.py
+          mv dist/LiveCRMPayloadTester.exe LiveCRMPayloadTester-windows.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: LiveCRMPayloadTester-*
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: LiveCRMPayloadTester-*
+
+  latest:
+    # Writes latest.json, which installed apps read to show "Update available".
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Write latest.json
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          BASE="https://github.com/${{ github.repository }}/releases/download/$TAG"
+          python3 - <<EOF
+          import json
+          notes = """${{ github.event.release.name }}""".strip()
+          json.dump({
+            "version": "$TAG".lstrip("v"),
+            "notes": "" if notes in ("", "$TAG") else notes,
+            "page": "https://github.com/${{ github.repository }}/releases/tag/$TAG",
+            "mac_apple_silicon": "$BASE/LiveCRMPayloadTester-mac-apple-silicon.dmg",
+            "mac_intel": "$BASE/LiveCRMPayloadTester-mac-intel.dmg",
+            "windows": "$BASE/LiveCRMPayloadTester-windows.exe",
+          }, open("latest.json", "w"), indent=2)
+          EOF
+          cat latest.json
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: latest.json

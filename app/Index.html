@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live CRM Payload Tester</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+  --bg:#F3F4F9;--surface:#FFFFFF;--ink:#151B33;--muted:#5C6380;--line:#DDE0EC;--field:#F7F8FC;
+  --accent:#4338CA;--accent-2:#E4572E;--accent-ink:#FFFFFF;
+  --ok:#0F8A5F;--ok-bg:#DDF5EA;--err:#C0392B;--err-bg:#FDE4E0;--pend:#9A6700;--pend-bg:#FFF3CF;
+  --hero:linear-gradient(120deg,#4338CA 0%,#7C3AED 55%,#E4572E 100%);
+  --shadow:0 1px 2px rgba(21,27,51,.06),0 8px 24px rgba(21,27,51,.06);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0F1222;--surface:#181C31;--ink:#E8EAF6;--muted:#9BA1C2;--line:#2A2F4A;--field:#12162A;
+  --accent:#8B84FF;--accent-2:#FF8A65;--accent-ink:#0F1222;
+  --ok:#4ADE9B;--ok-bg:#12352A;--err:#FF7B6B;--err-bg:#3B1A1A;--pend:#F5C451;--pend-bg:#352A0E;
+  --hero:linear-gradient(120deg,#3730A3 0%,#6D28D9 55%,#C2410C 100%);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.mono{font-family:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.hidden{display:none!important}
+button{font-family:inherit}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Hero band */
+.hero{background:var(--hero);color:#fff;padding:28px 0 84px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.brand{display:flex;align-items:center;gap:10px;font:700 15px/1 "Space Grotesk",Inter,sans-serif;opacity:.92}
+.brand i{width:12px;height:12px;border-radius:3px;background:#FFD166;display:inline-block;box-shadow:16px 0 0 #06D6A0,32px 0 0 #fff;margin-right:34px}
+.hero h1{font:700 clamp(28px,4vw,40px)/1.1 "Space Grotesk",Inter,sans-serif;margin:18px 0 8px;letter-spacing:-.02em}
+.hero p{margin:0;max-width:60ch;opacity:.88}
+.lift{margin-top:-60px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+
+/* IP card */
+.ip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;margin-bottom:18px;border-left:6px solid #06D6A0}
+.ip .lbl{color:var(--muted);font-size:13px;font-weight:500}
+.ip .val{font-size:clamp(24px,3.4vw,32px);line-height:1.2;letter-spacing:.01em}
+.ip .v6{color:var(--muted);font-size:12.5px;margin-top:4px;word-break:break-all}
+.ip .note{color:var(--muted);font-size:13px;max-width:44ch}
+
+/* Form */
+.form{padding:26px;display:grid;gap:20px;grid-template-columns:1fr 1fr}
+.full{grid-column:1/-1}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.hint{color:var(--muted);font-size:13px;margin-top:5px}
+input[type=text],input[type=url],input[type=password],textarea{
+  width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font:inherit}
+textarea{min-height:150px;resize:vertical;font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:13.5px}
+.row{display:flex;gap:8px;align-items:center}
+.check{display:flex;gap:8px;align-items:center;font-weight:400;margin:0;font-size:14px}
+.check input{accent-color:var(--accent);width:16px;height:16px}
+.btn{border:0;border-radius:8px;padding:12px 20px;font-weight:600;font-size:15px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor;padding:8px 13px;font-weight:500;font-size:14px;opacity:.9}
+.btn.soft{background:var(--field);color:var(--ink);border:1px solid var(--line);padding:9px 14px;font-weight:500;font-size:14px}
+.err-msg{color:var(--err);font-weight:500}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px;background:var(--field);border:1px solid var(--line);border-radius:12px}
+.mode{border:0;background:transparent;border-radius:9px;padding:12px 14px;text-align:left;cursor:pointer;color:var(--muted);font-size:13px}
+.mode b{display:block;font:700 17px/1.2 "Space Grotesk",Inter,sans-serif;color:var(--ink);margin-bottom:3px}
+.mode.on{background:var(--surface);box-shadow:var(--shadow),inset 0 0 0 2px var(--accent)}
+.mode.on b{color:var(--accent)}
+#setupForm[data-mode="existing"] .new-only{display:none!important}
+.req{color:var(--accent-2);font-weight:600}
+.resp{white-space:pre-wrap;word-break:break-all;background:var(--err-bg);color:var(--ink);padding:10px 12px;border-radius:8px;margin:0;font-size:12.5px;max-height:220px;overflow:auto}
+.preview{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;min-height:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px 4px 8px;font-size:13px;font-weight:500;
+  background:color-mix(in srgb,var(--c) 14%,var(--surface));color:var(--ink);border:1px solid color-mix(in srgb,var(--c) 40%,transparent)}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.chip b{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--c)}
+
+/* Console header */
+.chead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-top:18px}
+.chead .lbl{opacity:.85;font-size:14px}
+.chead .field{font:700 clamp(30px,5vw,48px)/1.05 "Space Grotesk",Inter,sans-serif;margin:4px 0 6px;word-break:break-all;letter-spacing:-.02em}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:3px 11px;font-size:12.5px}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:22px;align-items:start}
+.lead{padding:18px 20px;margin-bottom:20px}
+.lead input{font-size:22px;padding:13px 15px;font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+.lead.shake{animation:shake .25s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.lead .opts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:12px}
+
+/* Value keys */
+.keys{display:flex;flex-direction:column;gap:14px}
+.step{--c:#4338CA;position:relative;display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px}
+.step .snum{display:flex;justify-content:center;padding-top:14px}
+.step .snum span{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 17px/1 "Space Grotesk",Inter,sans-serif;
+  color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--surface));border:2px solid var(--c)}
+.step:not(:last-child)::before{content:"";position:absolute;left:22px;top:56px;bottom:-14px;width:2px;background:color-mix(in srgb,var(--c) 45%,var(--line))}
+.step .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.step.par .row{padding:8px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--c) 55%,transparent)}
+.key .kb{position:absolute;right:10px;bottom:9px;min-width:20px;padding:2px 5px;border-radius:5px;border:1px solid var(--line);
+  color:var(--muted);font:500 11px/1.2 "JetBrains Mono",monospace;text-align:center;background:var(--surface)}
+.key{--c:#4338CA;position:relative;min-height:104px;text-align:left;padding:16px 16px 18px;cursor:pointer;word-break:break-word;
+  border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 12%,var(--surface)),var(--surface));
+  color:var(--ink);font:600 17px/1.3 Inter,system-ui,sans-serif;
+  box-shadow:inset 0 5px 0 var(--c),var(--shadow);transition:transform .06s,box-shadow .15s}
+.key:hover{transform:translateY(-2px)}
+.key:active{transform:translateY(1px) scale(.99)}
+.key .sc{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:7px;background:var(--c);color:#fff;
+  font:600 12px/1 "JetBrains Mono",monospace;margin-bottom:10px}
+.key .v{display:block}
+.key .st{position:absolute;right:12px;top:14px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;opacity:0;transition:opacity .15s}
+.key.busy .st{opacity:1;background:var(--pend-bg);color:var(--pend)}
+.key.ok{box-shadow:inset 0 5px 0 var(--c),0 0 0 3px var(--ok)}
+.key.ok .st{opacity:1;background:var(--ok-bg);color:var(--ok)}
+.key.bad{box-shadow:inset 0 5px 0 var(--c),0 0 0 3px var(--err)}
+.key.bad .st{opacity:1;background:var(--err-bg);color:var(--err)}
+.key.last{outline:2px dashed color-mix(in srgb,var(--c) 70%,transparent);outline-offset:3px}
+
+/* Log */
+.log{padding:16px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+.log h2{font:700 17px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}
+.stats{display:flex;gap:14px;font-size:13px;color:var(--muted);margin-bottom:10px}
+.stats b{color:var(--ink)}
+.log ul{list-style:none;margin:0;padding:0}
+.log li{border-top:1px solid var(--line);padding:10px 0 10px 12px;font-size:13.5px;border-left:3px solid var(--c,var(--line));margin-bottom:2px}
+.tag{display:inline-block;min-width:42px;text-align:center;border-radius:5px;padding:1px 6px;font-weight:600;font-size:12px;margin-right:6px}
+.tag.p{background:var(--pend-bg);color:var(--pend)}
+.tag.s{background:var(--ok-bg);color:var(--ok)}
+.tag.f{background:var(--err-bg);color:var(--err)}
+.log .t{color:var(--muted);font-size:12px;margin-top:2px}
+.log summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:4px}
+.log pre{white-space:pre-wrap;word-break:break-all;background:var(--field);padding:8px;border-radius:6px;margin:4px 0 0;font-size:12px;max-height:180px;overflow:auto}
+.empty{color:var(--muted);font-size:14px;margin:6px 0}
+.upd{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px;padding:10px 20px;background:#FFD166;color:#151B33;font-weight:500}
+.upd a{background:#151B33;color:#fff;text-decoration:none;border-radius:7px;padding:6px 14px;font-weight:600}
+.ver{opacity:.7;font:500 12px/1 "JetBrains Mono",monospace;margin-left:4px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+
+@media (max-width:860px){.form,.grid{grid-template-columns:1fr}.log{position:static;max-height:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="upd hidden" id="upd" role="status"><span id="updText"></span><a id="updLink" href="#" target="_blank" rel="noopener">Download update</a></div>
+
+<!-- ============ STEP 1: SETUP ============ -->
+<section id="setup">
+  <header class="hero">
+    <div class="wrap">
+      <div class="brand"><i></i>Live CRM Payload Tester<span class="ver"></span></div>
+      <h1>Set up the update</h1>
+      <p>Choose New lead to create a test lead and move it through its stages, or Existing lead to update one that’s already in the system. Every stage becomes a button that updates the lead the moment you click it.</p>
+    </div>
+  </header>
+
+  <div class="wrap lift">
+    <div class="card ip">
+      <div>
+        <div class="lbl">Your public IPv4 (share this for whitelisting)</div>
+        <div class="val mono" id="ip4">Checking…</div>
+        <div class="v6 mono" id="ip6"></div>
+      </div>
+      <div class="note">This is the address the API sees from this network. It changes if you switch Wi-Fi, VPN or office.</div>
+      <div class="row">
+        <button class="btn" type="button" id="copyIp">Copy IP</button>
+        <button class="btn soft" type="button" id="refreshIp">Refresh</button>
+      </div>
+    </div>
+
+    <form class="card form" id="setupForm" data-mode="new" autocomplete="off" novalidate>
+      <div class="full modes" role="tablist" aria-label="Lead type">
+        <button type="button" class="mode on" data-mode="new" role="tab" aria-selected="true"><b>New lead</b>Create a test lead, then move it through stages</button>
+        <button type="button" class="mode" data-mode="existing" role="tab" aria-selected="false"><b>Existing lead</b>Update stages on a lead that’s already in the system</button>
+      </div>
+      <div class="full">
+        <label for="url">Upsert endpoint</label>
+        <input id="url" type="url" class="mono" placeholder="https://api.squadstack.com/voice/crm-integration-v2/CAMPAIGN/lead-upsert">
+      </div>
+      <div class="full">
+        <label for="token">Bearer token</label>
+        <div class="row">
+          <input id="token" type="password" class="mono" placeholder="Paste the token, with or without “Bearer ”">
+          <button type="button" class="btn soft" id="toggleTok">Show</button>
+        </div>
+        <label class="check" style="margin-top:10px"><input type="checkbox" id="remember"> Remember the token on this device</label>
+        <div class="hint">Unticked, the token is kept only until you close this tab.</div>
+      </div>
+      <div>
+        <label for="idKey">Lead identifier field</label>
+        <input id="idKey" type="text" class="mono" value="lead_id">
+        <div class="hint">The key the API uses to find the lead.<span class="new-only"> It must also be in the payload below.</span></div>
+      </div>
+      <div>
+        <label for="key">Field to update</label>
+        <input id="key" type="text" class="mono" placeholder="kyc_step">
+        <div class="hint">This field holds your milestones or stages.</div>
+      </div>
+      <div class="full">
+        <label for="values">Journey steps, one per line</label>
+        <textarea id="values" placeholder="kyc_email_screen_landed&#10;kyc_pan_confirm_screen_landed&#10;kyc_pan_manual_screen_landed, kyc_digilocker_screen_landed&#10;kyc_income_screen_landed"></textarea>
+        <div class="hint">The values your milestone or stage field can take. Values that can happen at the same step go on one line, separated by commas. They’re numbered as parallel options: 3A, 3B, 3C. A new line is the next step.</div>
+      </div>
+      <div class="preview" id="preview"></div>
+      <div class="full new-only">
+        <label for="createPayload">Required payload to create a lead <span class="req">required</span></label>
+        <textarea id="createPayload" style="min-height:140px" placeholder="{\n  &quot;customer_id&quot;: &quot;api_test_6&quot;,\n  &quot;name&quot;: &quot;Test User&quot;,\n  &quot;phone&quot;: &quot;9000000000&quot;\n}"></textarea>
+        <div class="hint">JSON sent once when you click Create lead. It must include <span class="mono" id="idEcho">lead_id</span>, and that value becomes the lead ID on the next page. Change it for each new test lead.</div>
+      </div>
+      <div class="full row" style="justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <span class="err-msg" id="setupErr" role="alert"></span>
+        <button class="btn" type="submit" id="submitBtn">Create lead</button>
+      </div>
+      <pre class="full resp hidden" id="createResp"></pre>
+    </form>
+  </div>
+</section>
+
+<!-- ============ STEP 2: CONSOLE ============ -->
+<section id="console" class="hidden">
+  <header class="hero">
+    <div class="wrap">
+      <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div class="brand"><i></i>Live CRM Payload Tester<span class="ver"></span></div>
+        <div class="row">
+          <button class="btn ghost" id="editBtn">Edit setup</button>
+          <button class="btn ghost" id="forgetBtn">Forget token</button>
+        </div>
+      </div>
+      <div class="chead">
+        <div>
+          <div class="lbl">Updating field</div>
+          <div class="field mono" id="cKey"></div>
+          <div class="pills"><span class="pill mono" id="cHost"></span><span class="pill mono" id="cIp"></span><span class="pill" id="cMode"></span></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap lift">
+    <div class="grid">
+      <div>
+        <div class="card lead" id="leadBox">
+          <label for="leadId" id="leadLbl">lead_id</label>
+          <input id="leadId" type="text" autocomplete="off" spellcheck="false" placeholder="Paste or type the lead ID">
+          <div class="opts">
+            <label class="check"><input type="checkbox" id="clearAfter"> Clear after a successful update</label>
+            <span class="hint" style="margin:0">Enter: go to buttons. Press the key shown on a button to send it. Esc: back here.</span>
+          </div>
+        </div>
+        <div class="keys" id="keys"></div>
+      </div>
+      <aside class="card log" aria-live="polite">
+        <h2>Updates <button class="btn soft" id="clearLog" style="padding:4px 10px;font-size:12px">Clear</button></h2>
+        <div class="stats"><span>Sent <b id="sN">0</b></span><span>OK <b id="sOk">0</b></span><span>Failed <b id="sBad">0</b></span><span>Avg <b id="sAvg">–</b></span></div>
+        <ul id="log"></ul>
+        <p class="empty" id="logEmpty">Nothing sent yet. Enter a lead ID and click a value.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const CFG = 'lfu.config', TOK = 'lfu.token';
+  const RELAY = /^https?:$/.test(location.protocol) && ['127.0.0.1','localhost'].includes(location.hostname);
+  const KEYS = '1234567890qwertyuiopasdfghjklzxcvbnm';
+  const SPOTS = ['#E4572E','#17A398','#F3A712','#6C4AB6','#2E86DE','#D6336C','#3DA35D','#A0522D','#0AA5C0','#8E44AD','#E67E22','#2C3E91'];
+  const st = {
+    get(k, s){ try{ return (s || localStorage).getItem(k); }catch(e){ return null; } },
+    set(k, v, s){ try{ (s || localStorage).setItem(k, v); }catch(e){} },
+    del(k){ try{ localStorage.removeItem(k); }catch(e){} try{ sessionStorage.removeItem(k); }catch(e){} }
+  };
+  let cfg = null, token = '', ip4 = '';
+  const stats = { n:0, ok:0, bad:0, ms:0 };
+
+  function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 1600); }
+  const parseSteps = () => { const seen = new Set();
+    return $('#values').value.split('\n')
+      .map(l => l.split(/[,|]/).map(v => v.trim()).filter(v => v && !seen.has(v) && seen.add(v)))
+      .filter(s => s.length); };
+  const stepLabel = (si, vi, n) => n > 1 ? (si + 1) + String.fromCharCode(65 + vi) : String(si + 1);
+
+  // ---------- public IP ----------
+  async function getText(url){ const r = await fetch(url, { cache:'no-store' }); if(!r.ok) throw 0; return (await r.text()).trim(); }
+  async function loadIp(){
+    $('#ip4').textContent = 'Checking…'; $('#ip6').textContent = '';
+    try{ ip4 = await getText('https://api.ipify.org'); }
+    catch(e){ try{ ip4 = await getText('https://ipv4.icanhazip.com'); }catch(_){ ip4 = ''; } }
+    $('#ip4').textContent = ip4 || 'Couldn’t detect. Check your connection and refresh.';
+    $('#cIp').textContent = ip4 ? 'IP ' + ip4 : 'IP unknown';
+    try{ const v6 = await getText('https://api64.ipify.org'); if(v6 && v6 !== ip4 && v6.includes(':')) $('#ip6').textContent = 'IPv6: ' + v6; }catch(e){}
+  }
+  $('#copyIp').onclick = async () => {
+    if(!ip4) return toast('No IP to copy yet');
+    try{ await navigator.clipboard.writeText(ip4); }
+    catch(e){ const r = document.createRange(); r.selectNodeContents($('#ip4')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); s.removeAllRanges(); }
+    toast('Copied ' + ip4);
+  };
+  $('#refreshIp').onclick = loadIp;
+
+  // ---------- setup ----------
+  function renderPreview(){
+    const box = $('#preview'); box.innerHTML = '';
+    parseSteps().forEach((step, si) => step.forEach((v, vi) => {
+      const c = document.createElement('span'); c.className = 'chip'; c.style.setProperty('--c', SPOTS[si % SPOTS.length]);
+      const b = document.createElement('b'); b.textContent = stepLabel(si, vi, step.length); c.append(b, v); box.appendChild(c);
+    }));
+  }
+  $('#values').addEventListener('input', renderPreview);
+
+  function loadSetup(){
+    let c = null;
+    try{ c = JSON.parse(st.get(CFG) || 'null'); }catch(e){}
+    if(c){
+      $('#url').value = c.url || ''; $('#idKey').value = c.idKey || 'lead_id'; $('#key').value = c.key || '';
+      $('#values').value = (c.steps || (c.values || []).map(v => [v])).map(s => s.join(', ')).join('\n');
+      $('#createPayload').value = c.createPayload || '';
+      setMode(c.mode === 'existing' ? 'existing' : 'new');
+      $('#clearAfter').checked = !!c.clearAfter;
+    }
+    const remembered = st.get(TOK);
+    token = st.get(TOK, sessionStorage) || remembered || '';
+    $('#token').value = token; $('#remember').checked = !!remembered;
+    renderPreview(); $('#idEcho').textContent = $('#idKey').value.trim() || 'lead_id';
+  }
+
+  // ---------- mode toggle ----------
+  let mode = 'new';
+  function setMode(m){
+    mode = m; $('#setupForm').dataset.mode = m;
+    document.querySelectorAll('.mode').forEach(b => { const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    $('#submitBtn').textContent = m === 'new' ? 'Create lead' : 'Open update console';
+    $('#setupErr').textContent = ''; $('#createResp').classList.add('hidden');
+  }
+  document.querySelectorAll('.mode').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  $('#idKey').addEventListener('input', () => { $('#idEcho').textContent = $('#idKey').value.trim() || 'lead_id'; });
+
+  $('#toggleTok').onclick = () => {
+    const t = $('#token'); const show = t.type === 'password';
+    t.type = show ? 'text' : 'password'; $('#toggleTok').textContent = show ? 'Hide' : 'Show';
+  };
+
+  $('#setupForm').onsubmit = async e => {
+    e.preventDefault();
+    $('#createResp').classList.add('hidden');
+    const err = m => { $('#setupErr').textContent = m; };
+    const url = $('#url').value.trim();
+    const tok = $('#token').value.trim().replace(/^Bearer\s+/i, '');
+    const idKey = $('#idKey').value.trim();
+    const key = $('#key').value.trim();
+    const steps = parseSteps();
+    let createPayload = null;
+    if(!/^https:\/\/\S+$/i.test(url)) return err('Enter an https endpoint URL.');
+    if(!tok) return err('Enter the bearer token.');
+    if(!idKey) return err('Enter the lead identifier field.');
+    if(!key) return err('Enter the field to update.');
+    if(!steps.length) return err('Add at least one value.');
+    if(steps.some(s => s.length > 26)) return err('A step can have at most 26 parallel values (A to Z).');
+    const payloadText = $('#createPayload').value.trim();
+    if(mode === 'new'){
+      if(!payloadText) return err('Add the payload needed to create a lead.');
+      try{ createPayload = JSON.parse(payloadText); if(typeof createPayload !== 'object' || createPayload === null || Array.isArray(createPayload)) throw 0; }
+      catch(_){ return err('The payload must be a JSON object, like {"' + idKey + '": "api_test_6"}.'); }
+      const idv = createPayload[idKey];
+      if(idv === undefined || idv === null || String(idv).trim() === '') return err('The payload must include "' + idKey + '" with a value.');
+    }
+    err('');
+    cfg = { url, idKey, key, steps, mode, createPayload: payloadText, clearAfter: $('#clearAfter').checked };
+    token = tok;
+    st.set(CFG, JSON.stringify(cfg));
+    st.del(TOK);
+    st.set(TOK, tok, $('#remember').checked ? localStorage : sessionStorage);
+    if(mode === 'existing'){ openConsole(); return; }
+
+    const btn = $('#submitBtn'); btn.disabled = true; btn.textContent = 'Creating…';
+    const id = String(createPayload[idKey]).trim();
+    const r = await postJSON(createPayload);
+    btn.disabled = false; btn.textContent = 'Create lead';
+    if(!r.ok){
+      err('Lead wasn’t created (' + r.label + '). Response:');
+      const pre = $('#createResp'); pre.textContent = r.body || '(empty response)'; pre.classList.remove('hidden');
+      return;
+    }
+    openConsole();
+    $('#leadId').value = id;
+    const entry = addLog(id, '', '#06D6A0', ''); entry.payload = createPayload;
+    entry.txt.textContent = id + ': lead created';
+    stats.n++; finish(entry, null, true, r.label, r.ms, r.body);
+    const k = $('#keys .key'); if(k) k.focus();
+    toast('Lead ' + id + ' created');
+  };
+
+  async function postJSON(payload){
+    const t0 = performance.now();
+    try{
+      const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+      if(RELAY) headers['X-Target-Url'] = cfg.url;
+      const r = await fetch(RELAY ? '/relay' : cfg.url, { method: 'POST', headers, body: JSON.stringify(payload) });
+      const body = (await r.text()).slice(0, 2000);
+      return { ok: r.ok, label: String(r.status), body, ms: Math.round(performance.now() - t0) };
+    }catch(e){
+      return { ok: false, label: 'Blocked', ms: Math.round(performance.now() - t0),
+        body: RELAY ? 'Can’t reach the local relay. Start it with: python3 server.py' : 'The browser stopped this request (CORS). Run python3 server.py and use the page it opens (http://127.0.0.1:8765) instead of opening Index.html directly.' };
+    }
+  }
+
+  // ---------- console ----------
+  function openConsole(){
+    $('#cKey').textContent = cfg.key;
+    let host = cfg.url; try{ const u = new URL(cfg.url); host = u.host + u.pathname; }catch(e){}
+    $('#cHost').textContent = host;
+    $('#leadLbl').textContent = cfg.idKey;
+    $('#clearAfter').checked = !!cfg.clearAfter;
+    $('#cMode').textContent = RELAY ? 'Via local relay' : 'Direct from browser';
+    if(!RELAY) try{ const l = document.createElement('link'); l.rel = 'preconnect'; l.href = new URL(cfg.url).origin; document.head.appendChild(l); }catch(e){}
+    const box = $('#keys'); box.innerHTML = '';
+    let n = 0;
+    cfg.steps.forEach((step, si) => {
+      const color = SPOTS[si % SPOTS.length];
+      const wrap = document.createElement('div'); wrap.className = 'step' + (step.length > 1 ? ' par' : ''); wrap.style.setProperty('--c', color);
+      const num = document.createElement('div'); num.className = 'snum'; const ns = document.createElement('span'); ns.textContent = si + 1; num.appendChild(ns);
+      const row = document.createElement('div'); row.className = 'row';
+      step.forEach((v, vi) => {
+        const label = stepLabel(si, vi, step.length);
+        const b = document.createElement('button');
+        b.className = 'key'; b.type = 'button'; b.style.setProperty('--c', color);
+        const s = document.createElement('span'); s.className = 'sc'; s.textContent = label; b.appendChild(s);
+        const t = document.createElement('span'); t.className = 'v'; t.textContent = v; b.appendChild(t);
+        const stt = document.createElement('span'); stt.className = 'st'; b.appendChild(stt);
+        if(n < KEYS.length){ const k = document.createElement('span'); k.className = 'kb'; k.textContent = KEYS[n].toUpperCase(); b.appendChild(k); b.title = 'Step ' + label + ', shortcut ' + KEYS[n].toUpperCase(); }
+        n++;
+        b.onclick = () => send(v, b, label);
+        row.appendChild(b);
+      });
+      wrap.append(num, row); box.appendChild(wrap);
+    });
+    $('#setup').classList.add('hidden'); $('#console').classList.remove('hidden');
+    scrollTo(0, 0); $('#leadId').focus();
+  }
+
+  $('#clearAfter').onchange = () => { if(cfg){ cfg.clearAfter = $('#clearAfter').checked; st.set(CFG, JSON.stringify(cfg)); } };
+  $('#editBtn').onclick = () => { $('#console').classList.add('hidden'); $('#setup').classList.remove('hidden'); renderPreview(); };
+  $('#forgetBtn').onclick = () => { st.del(TOK); token = ''; $('#token').value = ''; $('#remember').checked = false; $('#editBtn').onclick(); $('#token').focus(); toast('Token removed'); };
+  $('#clearLog').onclick = () => { $('#log').innerHTML = ''; $('#logEmpty').classList.remove('hidden'); Object.assign(stats, { n:0, ok:0, bad:0, ms:0 }); paintStats(); };
+
+  function paintStats(){
+    $('#sN').textContent = stats.n; $('#sOk').textContent = stats.ok; $('#sBad').textContent = stats.bad;
+    const done = stats.ok + stats.bad; $('#sAvg').textContent = done ? Math.round(stats.ms / done) + ' ms' : '–';
+  }
+
+  async function send(value, btn, label){
+    const leadEl = $('#leadId'); const id = leadEl.value.trim();
+    if(!id){ const b = $('#leadBox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); leadEl.focus(); return; }
+    if(!token){ $('#editBtn').onclick(); $('#setupErr').textContent = 'Enter the bearer token.'; return; }
+    const payload = { [cfg.idKey]: id, [cfg.key]: value };
+    const color = btn.style.getPropertyValue('--c');
+    btn.classList.remove('ok', 'bad'); btn.classList.add('busy'); btn.querySelector('.st').textContent = 'Sending';
+    document.querySelectorAll('.key.last').forEach(k => k.classList.remove('last')); btn.classList.add('last');
+    const entry = addLog(id, value, color, label); entry.payload = payload;
+    stats.n++; paintStats();
+    const r = await postJSON(payload);
+    finish(entry, btn, r.ok, r.label, r.ms, r.body);
+    if(r.ok && cfg.clearAfter && leadEl.value.trim() === id){ leadEl.value = ''; leadEl.focus(); }
+  }
+
+  const sh = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+  function curl(p){ return 'curl -i -X POST ' + sh(cfg.url) + " -H 'Content-Type: application/json' -H " + sh('Authorization: Bearer ' + token) + ' -d ' + sh(JSON.stringify(p)); }
+  async function copyText(txt, msg){
+    try{ await navigator.clipboard.writeText(txt); }
+    catch(e){ const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    toast(msg);
+  }
+
+  function addLog(id, value, color, label){
+    $('#logEmpty').classList.add('hidden');
+    const li = document.createElement('li'); li.style.setProperty('--c', color);
+    const tag = document.createElement('span'); tag.className = 'tag p'; tag.textContent = '…';
+    const txt = document.createElement('span'); txt.textContent = id + ': ' + cfg.key + ' set to ' + value + (label ? ' (step ' + label + ')' : '');
+    const t = document.createElement('div'); t.className = 't'; t.textContent = new Date().toLocaleTimeString();
+    li.append(tag, txt, t);
+    const ul = $('#log'); ul.prepend(li);
+    while(ul.children.length > 200) ul.lastChild.remove();
+    return { li, tag, t, txt };
+  }
+
+  function finish(entry, btn, good, label, ms, body){
+    good ? stats.ok++ : stats.bad++; stats.ms += ms; paintStats();
+    entry.tag.className = 'tag ' + (good ? 's' : 'f'); entry.tag.textContent = label;
+    entry.t.textContent += ' in ' + ms + ' ms';
+    if(body){
+      const d = document.createElement('details'); const s = document.createElement('summary'); s.textContent = 'Response';
+      const pre = document.createElement('pre'); pre.textContent = body; d.append(s, pre); entry.li.appendChild(d);
+      if(!good) d.open = true;
+    }
+    const cb = document.createElement('button'); cb.className = 'btn soft'; cb.style.cssText = 'padding:3px 9px;font-size:12px;margin-top:6px';
+    cb.textContent = 'Copy as cURL'; cb.onclick = () => copyText(curl(entry.payload), 'cURL copied');
+    entry.li.appendChild(cb);
+    if(!btn) return;
+    btn.classList.remove('busy'); btn.classList.add(good ? 'ok' : 'bad');
+    btn.querySelector('.st').textContent = good ? 'Updated ' + ms + ' ms' : 'Failed ' + label;
+    clearTimeout(btn._h); btn._h = setTimeout(() => btn.classList.remove('ok', 'bad'), 1800);
+  }
+
+  // ---------- keyboard ----------
+  document.addEventListener('keydown', e => {
+    if($('#console').classList.contains('hidden')) return;
+    const inField = /^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
+    if(e.key === 'Escape'){ $('#leadId').focus(); $('#leadId').select(); return; }
+    if(inField){
+      if(e.key === 'Enter' && e.target.id === 'leadId'){ e.preventDefault(); const k = $('#keys .key'); if(k) k.focus(); }
+      return;
+    }
+    const i = e.key.length === 1 ? KEYS.indexOf(e.key.toLowerCase()) : -1;
+    if(i >= 0 && !e.metaKey && !e.ctrlKey && !e.altKey){
+      const k = document.querySelectorAll('#keys .key')[i];
+      if(k){ e.preventDefault(); k.focus(); k.click(); }
+    }
+  });
+
+  // ---------- app version + updates ----------
+  if(RELAY) fetch('/__app', { cache: 'no-store' }).then(r => r.json()).then(a => {
+    document.querySelectorAll('.ver').forEach(e => e.textContent = /^\d/.test(a.version) ? 'v' + a.version : a.version);
+    const u = a.update; if(!u) return;
+    const mac = a.platform === 'darwin', arm = /arm|aarch/.test(a.arch);
+    const link = mac ? (arm ? u.mac_apple_silicon : u.mac_intel) : /^win/.test(a.platform) ? u.windows : u.page;
+    $('#updText').textContent = 'Version ' + u.version + ' is available' + (u.notes ? ': ' + u.notes : '.');
+    $('#updLink').href = link || u.page || '#';
+    $('#upd').classList.remove('hidden');
+  }).catch(() => {});
+
+  loadSetup();
+  loadIp();
+})();
+</script>
+</body>
+</html>
