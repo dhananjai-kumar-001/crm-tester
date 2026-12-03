@@ -25,7 +25,14 @@ Not sure which Mac you have? Apple menu > About This Mac. "Chip: Apple M…" mea
 
 ## Using it
 
-The tester opens in its own window. Closing the window quits it. Your setup and token stay saved on your computer between launches.
+The tester opens in its own window, on a welcome screen with two choices:
+
+- **Create a lead**: enter the endpoint, token, stages and the payload, then click **Create lead**. The lead is created and you land on its stages. If the endpoint contains "created" (for example `.../lead-created`), stage updates go to the same address with "updated" (`.../lead-updated`). Otherwise they go to the same address.
+- **Update a lead**: enter the endpoint, token and stages, then the lead ID, and click stages to update it.
+
+The welcome screen also shows your public IP, for whitelisting.
+
+The window Closing the window quits it. Your setup and token stay saved on your computer between launches.
 
 ## Updates
 
