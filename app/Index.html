@@ -230,8 +230,6 @@ textarea{min-height:150px;resize:vertical;line-height:1.55}
       <div class="full">
         <label for="url" id="urlLbl">Endpoint</label>
         <input id="url" type="url" placeholder="https://integrations.squadstack.ai/api/v1/integrations/CAMPAIGN/lead-created">
-        <div class="route new-only" id="route"></div>
-        <div class="hint new-only">If the address contains “created”, stage updates go to the same address with “updated” in its place. Otherwise they go to the same address.</div>
       </div>
       <div class="full">
         <label for="token">Bearer token</label>
@@ -239,6 +237,7 @@ textarea{min-height:150px;resize:vertical;line-height:1.55}
           <input id="token" type="password" placeholder="Paste the token, with or without “Bearer ”">
           <button type="button" class="btn line" id="toggleTok">Show</button>
         </div>
+        <div class="hint">Paste it with or without “Bearer ” in front. Both work.</div>
         <label class="check" style="margin-top:10px"><input type="checkbox" id="remember"> Remember the token on this device</label>
         <div class="hint">Unticked, the token is kept only until you close the app.</div>
       </div>
@@ -371,17 +370,7 @@ textarea{min-height:150px;resize:vertical;line-height:1.55}
       const b = document.createElement('b'); b.textContent = stepLabel(si, vi, step.length); c.append(b, v); box.appendChild(c);
     }));
   }
-  function renderRoute(){
-    const u = $('#url').value.trim(), box = $('#route');
-    if(mode !== 'new' || !/^https:\/\//i.test(u)){ box.classList.add('hidden'); return; }
-    box.classList.remove('hidden'); box.innerHTML = '';
-    const line = (k, v) => { const d = document.createElement('div'); const s = document.createElement('span'); s.textContent = k;
-      const b = document.createElement('b'); b.textContent = v; d.append(s, b); box.appendChild(d); };
-    line('Create lead at', shortUrl(u));
-    line('Stage updates at', shortUrl(toUpdateUrl(u)) + (toUpdateUrl(u) === u ? ' (same address)' : ''));
-  }
   $('#values').addEventListener('input', renderPreview);
-  $('#url').addEventListener('input', renderRoute);
   $('#idKey').addEventListener('input', () => { $('#idEcho').textContent = $('#idKey').value.trim() || 'lead_id'; });
 
   function loadSaved(){
@@ -410,7 +399,7 @@ textarea{min-height:150px;resize:vertical;line-height:1.55}
     $('#url').value = (isNew ? saved.createUrl : saved.updateUrl) || saved.createUrl || saved.updateUrl || '';
     $('#submitBtn').textContent = isNew ? 'Create lead' : 'Open update console';
     $('#setupErr').textContent = ''; $('#createResp').classList.add('hidden');
-    renderPreview(); renderRoute();
+    renderPreview();
     show('setup');
   }
 
