@@ -112,6 +112,15 @@ jobs:
           }, open("latest.json", "w"), indent=2)
           EOF
           cat latest.json
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - name: Write download and install guide
+        run: |
+          sed -e "s#__REPO__#${{ github.repository }}#g" -e "s#__TAG__#${{ github.event.release.tag_name }}#g" \
+            src/.github/release-notes.md > notes.md
       - uses: softprops/action-gh-release@v2
         with:
           files: latest.json
+          body_path: notes.md
+          append_body: true

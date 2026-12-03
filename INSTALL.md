@@ -36,7 +36,7 @@ Closing the window quits it. Your setup and token stay saved on your computer be
 
 ## Updates
 
-When a new version is out, a yellow bar at the top says so. Click **Download update** and install it the same way as above (Mac: replace the app in Applications). Your setup is kept.
+When a new version is out, a bar at the top of the app says so. Click **Download update** and install it the same way as above (Mac: replace the app in Applications). Your setup is kept.
 
 ## If something goes wrong
 
