@@ -22,7 +22,7 @@ Only `squadstack.com` and `squadstack.ai` addresses can be called. To allow more
 3. **Choose a tag**: type the next version, for example `v1.0.1`, and choose "Create new tag". Use a higher number than the last release every time.
 4. **Release title**: one line saying what changed. It appears in the teammates' update bar.
 5. Click **Publish release**.
-6. Open the **Actions** tab. After about 10 minutes, the release has the Mac `.dmg` files, the Windows `.exe` and `latest.json` attached.
+6. Open the **Actions** tab. After about 10 minutes, the release has the Mac `.zip` files, the Windows `.exe` and `latest.json` attached.
 
 Everyone on an older version sees the yellow "Version … is available" bar the next time they open the app.
 

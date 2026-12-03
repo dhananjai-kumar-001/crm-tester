@@ -66,9 +66,9 @@ jobs:
           plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$APP/Contents/Info.plist"
           plutil -replace CFBundleShortVersionString -string "$(cat version.txt)" "$APP/Contents/Info.plist"
           codesign --force --deep --sign - "$APP"
-          mkdir dmg && cp -R "$APP" dmg/ && ln -s /Applications dmg/Applications
-          hdiutil create -volname "Live CRM Payload Tester" -srcfolder dmg -ov -format UDZO \
-            "LiveCRMPayloadTester-${{ matrix.target }}.dmg"
+          # ditto keeps the app bundle's links and signature intact (plain zip breaks them)
+          cd dist && ditto -c -k --sequesterRsrc --keepParent "Live CRM Payload Tester.app" \
+            "../LiveCRMPayloadTester-${{ matrix.target }}.zip"
 
       - name: Build Windows app
         if: runner.os == 'Windows'
@@ -113,12 +113,20 @@ jobs:
             "version": "$TAG".lstrip("v"),
             "notes": "" if notes in ("", "$TAG") else notes,
             "page": "https://github.com/${{ github.repository }}/releases/tag/$TAG",
-            "mac_apple_silicon": "$BASE/LiveCRMPayloadTester-mac-apple-silicon.dmg",
-            "mac_intel": "$BASE/LiveCRMPayloadTester-mac-intel.dmg",
+            "mac_apple_silicon": "$BASE/LiveCRMPayloadTester-mac-apple-silicon.zip",
+            "mac_intel": "$BASE/LiveCRMPayloadTester-mac-intel.zip",
             "windows": "$BASE/LiveCRMPayloadTester-windows.exe",
           }, open("latest.json", "w"), indent=2)
           EOF
           cat latest.json
+      - name: Remove old Mac disk images (now shipped as .zip)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.release.tag_name || inputs.tag }}"
+          for f in LiveCRMPayloadTester-mac-apple-silicon.dmg LiveCRMPayloadTester-mac-intel.dmg; do
+            gh release delete-asset "$TAG" "$f" -y -R "${{ github.repository }}" || true
+          done
       - uses: actions/checkout@v4
         with:
           path: src

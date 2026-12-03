@@ -4,18 +4,20 @@ Download the file for your computer from the latest release page:
 
 | Your computer | File |
 |---|---|
-| Mac with Apple chip (M1, M2, M3, M4) | `LiveCRMPayloadTester-mac-apple-silicon.dmg` |
-| Older Intel Mac | `LiveCRMPayloadTester-mac-intel.dmg` |
+| Mac with Apple chip (M1, M2, M3, M4) | `LiveCRMPayloadTester-mac-apple-silicon.zip` |
+| Older Intel Mac | `LiveCRMPayloadTester-mac-intel.zip` |
 | Windows 10 or 11 | `LiveCRMPayloadTester-windows.exe` |
 
 Not sure which Mac you have? Apple menu > About This Mac. "Chip: Apple M…" means Apple chip.
 
 ## Mac
 
-1. Double-click the `.dmg`. Drag **Live CRM Payload Tester** onto the **Applications** folder.
-2. Open Applications and double-click the app. macOS will block it the first time, because the app isn't registered with Apple. Click **Done**.
+1. Download the `.zip`. Safari unzips it for you; in Chrome, double-click the `.zip` in Downloads.
+2. Double-click **Live CRM Payload Tester**. macOS blocks it the first time, because the app isn't registered with Apple. Click **Done**.
 3. Open **System Settings > Privacy & Security**. Scroll to **Security**. Next to the line about Live CRM Payload Tester, click **Open Anyway** and confirm with your password or Touch ID.
 4. Open the app again and click **Open**. From now on it opens normally.
+
+Optional: move the app into **Applications** so it's easy to find later.
 
 ## Windows
 
@@ -36,7 +38,7 @@ Closing the window quits it. Your setup and token stay saved on your computer be
 
 ## Updates
 
-When a new version is out, a bar at the top of the app says so. Click **Download update** and install it the same way as above (Mac: replace the app in Applications). Your setup is kept.
+When a new version is out, a bar at the top of the app says so. Click **Download update** and install it the same way as above (Mac: replace the old app). Your setup is kept.
 
 ## If something goes wrong
 
