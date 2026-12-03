@@ -253,9 +253,9 @@ textarea{min-height:150px;resize:vertical;line-height:1.55}
         <div class="hint">The field that holds your milestones or stages.</div>
       </div>
       <div class="full">
-        <label for="values">Journey steps, one per line</label>
+        <label for="values">Journey stages, in order</label>
         <textarea id="values" placeholder="kyc_email_screen_landed&#10;kyc_pan_confirm_screen_landed&#10;kyc_pan_manual_screen_landed, kyc_digilocker_screen_landed&#10;kyc_income_screen_landed"></textarea>
-        <div class="hint">The values your stage field can take. Put values that can happen at the same step on one line, separated by commas: they’re numbered 3A, 3B, 3C. A new line is the next step.</div>
+        <div class="hint">One stage per line, in the order a lead moves through them. Each new line is the next step: 1, 2, 3.<br>Where the journey branches, so a lead can land on any one of several stages at the same step, put those stages on one line separated by commas. They’re numbered as branches of that step: 2A, 2B.</div>
       </div>
       <div class="preview" id="preview"></div>
       <div class="full new-only">
