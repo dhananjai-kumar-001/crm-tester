@@ -26,6 +26,10 @@ Only `squadstack.com` and `squadstack.ai` addresses can be called. To allow more
 
 Everyone on an older version sees the yellow "Version … is available" bar the next time they open the app.
 
+## Fixing a release without changing its version
+
+Actions > **Build apps** > **Run workflow**, type the existing tag (for example `v1.0.0`) and click **Run workflow**. It rebuilds from the latest code, replaces that release's files, and rewrites its page with the download guide.
+
 ## Sharing
 
 Send teammates the link to the latest release:

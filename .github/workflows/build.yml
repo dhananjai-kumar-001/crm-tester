@@ -6,6 +6,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Rebuild an existing release and replace its files, e.g. v1.0.0. Leave empty for a test build."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -38,7 +43,7 @@ jobs:
 
       - name: Stamp version and update address
         run: |
-          TAG="${{ github.event.release.tag_name }}"
+          TAG="${{ github.event.release.tag_name || inputs.tag }}"
           VERSION="${TAG#v}"
           [ -z "$VERSION" ] && VERSION="dev"
           echo "$VERSION" > version.txt
@@ -84,24 +89,26 @@ jobs:
           path: LiveCRMPayloadTester-*
 
       - name: Attach to release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.release.tag_name || inputs.tag }}
           files: LiveCRMPayloadTester-*
+          overwrite_files: true
 
   latest:
     # Writes latest.json, which installed apps read to show "Update available".
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || inputs.tag != ''
     needs: build
     runs-on: ubuntu-latest
     steps:
       - name: Write latest.json
         run: |
-          TAG="${{ github.event.release.tag_name }}"
+          TAG="${{ github.event.release.tag_name || inputs.tag }}"
           BASE="https://github.com/${{ github.repository }}/releases/download/$TAG"
           python3 - <<EOF
           import json
-          notes = """${{ github.event.release.name }}""".strip()
+          notes = """${{ github.event.release.name || '' }}""".strip()
           json.dump({
             "version": "$TAG".lstrip("v"),
             "notes": "" if notes in ("", "$TAG") else notes,
@@ -117,10 +124,13 @@ jobs:
           path: src
       - name: Write download and install guide
         run: |
-          sed -e "s#__REPO__#${{ github.repository }}#g" -e "s#__TAG__#${{ github.event.release.tag_name }}#g" \
+          sed -e "s#__REPO__#${{ github.repository }}#g" -e "s#__TAG__#${{ github.event.release.tag_name || inputs.tag }}#g" \
             src/.github/release-notes.md > notes.md
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.release.tag_name || inputs.tag }}
           files: latest.json
+          overwrite_files: true
           body_path: notes.md
-          append_body: true
+          # New release: keep your notes and add the guide below them. Rebuild: replace the page text with the guide.
+          append_body: ${{ github.event_name == 'release' }}
